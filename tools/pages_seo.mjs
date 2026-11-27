@@ -262,8 +262,8 @@ for (const l of LANGUES) {
   ecrire(urlAccueil(l) + "index.html", accueil(l));
   ecrire(urlParoles(l) + "index.html", paroles(l));
 }
-plan.push({ url: "", alt: URLS_ACCUEIL, prio: "1.0" }, ...LANGUES.filter(l => l !== PRINCIPALE).map(l => ({ url: urlAccueil(l), alt: URLS_ACCUEIL, prio: "0.9" })));
-plan.push(...LANGUES.map(l => ({ url: urlParoles(l), alt: URLS_PAROLES, prio: "0.8" })));
+plan.push({ url: "", alt: URLS_ACCUEIL, prio: "1.0", sorte: "accueil" }, ...LANGUES.filter(l => l !== PRINCIPALE).map(l => ({ url: urlAccueil(l), alt: URLS_ACCUEIL, prio: "0.9", sorte: "accueil" })));
+plan.push(...LANGUES.map(l => ({ url: urlParoles(l), alt: URLS_PAROLES, prio: "0.8", sorte: "paroles" })));
 
 // ───────── 2. Une page par thème et par langue ─────────
 for (const l of LANGUES) {
@@ -306,7 +306,7 @@ ${fl}
     </section>
   </main>
 ` + pied(l, r, urls));
-    plan.push({ url, alt: urls, prio: "0.7" });
+    plan.push({ url, alt: urls, prio: "0.7", sorte: "theme:" + th.id });
   });
 }
 
@@ -364,7 +364,7 @@ ${autres}
     </section>
 ` : ""}  </main>
 ` + pied(l, r, Object.keys(urls).length > 1 ? urls : { [l]: url }));
-  plan.push({ url, alt: Object.keys(urls).length > 1 ? urls : null, prio: "0.6" });
+  plan.push({ url, alt: Object.keys(urls).length > 1 ? urls : null, prio: "0.6", sorte: "flyer" });
 }
 
 // ───────── 4. Plan du site et adresses pour app.js ─────────
@@ -373,7 +373,12 @@ const ancien = fs.existsSync(path.join(RACINE, "sitemap.xml")) ? lire("sitemap.x
 const entree = p => `  <url><loc>${ADRESSE}${p.url}</loc><lastmod>${jour}</lastmod><priority>${p.prio}</priority>` +
   (p.alt ? "\n" + Object.entries(p.alt).map(([l, u]) => `    <xhtml:link rel="alternate" hreflang="${HL(l)}" href="${ADRESSE}${u}"/>`).join("\n") +
     (p.alt[PRINCIPALE] != null ? `\n    <xhtml:link rel="alternate" hreflang="x-default" href="${ADRESSE}${p.alt[PRINCIPALE]}"/>` : "") + "\n  " : "") + "</url>";
-let xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n${plan.map(entree).join("\n")}\n</urlset>\n`;
+// PLAN DU SITE RÉDUIT (VIS.3 point 2, 27/11/2026 ; « fais l'ordre 3 → 1 → 2 → 4 » d'Ahmed ; règle commune § 72 de projets-ahmed) : Google
+// ne prenait presque aucune page du domaine clicvia.com. Le plan garde l'accueil, Paroles du Prophète et les 5 thèmes de PLAN_THEMES dans TOUTES les
+// langues (chaque hreflang pointe vers une page du plan) ; les 4 autres thèmes et les flyers restent EN LIGNE, sans noindex.
+const PLAN_THEMES = ["why-created", "god", "quran", "prophet", "humanity"];
+const planSm = plan.filter(p => p.sorte === "accueil" || p.sorte === "paroles" || (String(p.sorte).startsWith("theme:") && PLAN_THEMES.includes(String(p.sorte).slice(6))));
+let xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n${planSm.map(entree).join("\n")}\n</urlset>\n`;
 // date inchangée si rien d'autre n'a changé (pas de fausse nouveauté chaque jour)
 const sansDate = s => s.replace(/<lastmod>[^<]*<\/lastmod>/g, "");
 if (ancien && sansDate(ancien) === sansDate(xml)) xml = ancien;
@@ -411,5 +416,5 @@ for (const f of enTrop) {
 if (VERIFIER) {
   if (differences) { console.error(`${differences} fichier(s) pas à jour : lancer « node tools/pages_seo.mjs »`); process.exit(1); }
   console.log("pages fabriquées à jour (" + sorties.size + " fichiers)");
-} else console.log(`${sorties.size} fichiers fabriqués (${differences} modifiés) ; ${plan.length} adresses dans sitemap.xml`);
+} else console.log(`${sorties.size} fichiers fabriqués (${differences} modifiés) ; ${planSm.length} adresses dans sitemap.xml (plan réduit, VIS.3 ; ${plan.length} pages en tout)`);
 export { LANGUES, SLUGS, PRINCIPALE };

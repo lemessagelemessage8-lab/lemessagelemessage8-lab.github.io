@@ -37,6 +37,11 @@ for (const r of ["GPTBot", "ClaudeBot", "CCBot", "Bytespider"]) ok(robots.includ
 ok(!/User-agent: Googlebot[\s\S]{0,200}?Disallow: \/\s/.test(robots.split("# Robots d'IA")[0]), "robots.txt interdit Googlebot");
 const plan = lire("sitemap.xml");
 ok(plan.includes(`<loc>${ADRESSE}</loc>`), "sitemap.xml : accueil absent");
+// VIS.3 (27/11/2026) : plan RÉDUIT = accueil, Paroles du Prophète et 5 thèmes (mêmes que PLAN_THEMES de tools/pages_seo.mjs), dans toutes les langues
+const PLAN_THEMES = JSON.parse((lire("tools/pages_seo.mjs").match(/const PLAN_THEMES = (\[[^\]]*\])/) || [, "[]"])[1]);
+const nbPlan = (plan.match(/<url>/g) || []).length;
+ok(nbPlan >= 100 && nbPlan <= 160, `plan du site réduit (VIS.3) : ${nbPlan} adresses (100 à 160 attendues)`);
+const pagesHorsPlan = [];
 // 08/11/2026 : une adresse par langue (/en/, /es/… ; français à la racine) : plus aucune adresse « ?lang= » dans le plan du site
 for (const l of LANGUES) if (l !== "fr") ok(plan.includes(`<loc>${ADRESSE}${l}/</loc>`), "sitemap.xml : page de la langue " + l + " absente");
 ok(!plan.includes("?lang="), "sitemap.xml : adresse « ?lang= » (doublon pour Google)");
@@ -186,12 +191,16 @@ for (const l of LANGUES) {
   ok((lire(dossierL(l) + "index.html").match(/class="card theme-card"/g) || []).length === T[l].themes.length, l + " : thèmes absents du HTML de l'accueil");
   if (SLUGS) for (const th of T[l].themes) {
     const u = dossierL(l) + SLUGS[l][th.id] + "/";
-    ok(fs.existsSync(path.join(racine, u, "index.html")) && plan.includes(`<loc>${ADRESSE}${u}</loc>`), "page du thème absente : " + u);
+    ok(fs.existsSync(path.join(racine, u, "index.html")), "page du thème absente : " + u);
+    ok(plan.includes(`<loc>${ADRESSE}${u}</loc>`) === PLAN_THEMES.includes(th.id), "plan du site réduit (VIS.3) : thème " + th.id + (PLAN_THEMES.includes(th.id) ? " absent du plan : " : " dans le plan alors qu'il n'y est pas gardé : ") + u);
+    pagesHorsPlan.push(u);
   }
 }
 for (const f of D.flyers) {
   const u = dossierL(f.lang) + "flyer/" + f.id + "/", h = fs.existsSync(path.join(racine, u, "index.html")) ? lire(u + "index.html") : "";
-  ok(h && plan.includes(`<loc>${ADRESSE}${u}</loc>`), "page du flyer absente : " + u);
+  ok(h, "page du flyer absente : " + u);
+  ok(!plan.includes(`<loc>${ADRESSE}${u}</loc>`), "plan du site réduit (VIS.3) : flyer dans le plan : " + u);
+  pagesHorsPlan.push(u);
   ok(h.includes(`href="${"../".repeat(u.split("/").filter(Boolean).length)}${f.pdf}"`), u + " : bouton PDF");
   ok(sansScriptEnLigne(h), u + " : script en ligne");
 }
@@ -202,7 +211,7 @@ ok(Object.keys(textes).length >= 30, "textes des dépliants (tools/flyers_textes
 // Titres et descriptions de TOUTES les pages du plan du site : longueurs que Google affiche (contrôle SEO commun ; 15 défauts
 // trouvés le 16/11/2026 : descriptions d'accueil de 174 à 209 caractères, titres de flyers de 72 à 80) — pages_seo.mjs : court()
 const deco = s => s.replace(/&#39;/g, "'").replace(/&quot;/g, '"').replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">");
-for (const [, u] of plan.matchAll(/<loc>https:\/\/message\.clicvia\.com\/([^<]*)<\/loc>/g)) {
+for (const u of [...new Set([...[...plan.matchAll(/<loc>https:\/\/message\.clicvia\.com\/([^<]*)<\/loc>/g)].map(m => m[1]), ...pagesHorsPlan])]) {   // pages du plan ET pages hors du plan réduit (ouvertes à Google)
   const f = (u.endsWith("/") || !u ? u : u + "/") + "index.html";
   if (!fs.existsSync(path.join(racine, f))) continue;
   const h = lire(f);
