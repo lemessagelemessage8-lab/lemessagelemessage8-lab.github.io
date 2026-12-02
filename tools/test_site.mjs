@@ -240,5 +240,22 @@ ok(fs.existsSync(path.join(racine, "404.html")) && fs.existsSync(path.join(racin
   ok(!vignettes.length, `vignettes de flyers trop lourdes (plus de 90 Ko, tools/flyers.py les fait en 80 Ko) : ${vignettes.slice(0, 5).join(", ")}`);
 }
 
+// Règle commune § 73 (28/11/2026) et décision d'Ahmed du 29/11 : une page = UNE langue, titres compris ; le site n'a pas de page arabe,
+// donc aucun titre ni description ne contient d'écriture arabe (le nom « رسالة الإسلام » était ajouté à la fin des titres des 19 langues).
+{
+  const fichiers = [];
+  const parcourir = d => { for (const n of fs.readdirSync(path.join(racine, d), { withFileTypes: true })) {
+    if (n.isDirectory() && !n.name.startsWith(".") && n.name !== "node_modules" && n.name !== "tools") parcourir(path.join(d, n.name));
+    else if (n.name === "index.html") fichiers.push(path.join(d, n.name)); } };
+  parcourir("");
+  const arabe = /[؀-ۿ]/;
+  const mauvais = fichiers.filter(f => { const h = fs.readFileSync(path.join(racine, f), "utf8");
+    const titre = (h.match(/<title>([^<]*)<\/title>/) || [, ""])[1], desc = (h.match(/<meta name="description" content="([^"]*)"/) || [, ""])[1];
+    return arabe.test(titre) || arabe.test(desc); });
+  ok(fichiers.length > 200 && !mauvais.length, `§ 73 : titre ou description en écriture arabe sur une page d'une autre langue : ${mauvais.slice(0, 5).join(", ")}`);
+  for (const f of fs.readdirSync(path.join(racine, "js")).filter(f => f.endsWith(".js")))
+    ok(!/pageTitle:\s*"[^"]*[؀-ۿ]/.test(fs.readFileSync(path.join(racine, "js", f), "utf8")), `§ 73 : pageTitle en écriture arabe dans js/${f}`);
+}
+
 console.log(echecs ? `\n${echecs} échec(s)` : "Tous les tests passent.");
 process.exit(echecs ? 1 : 0);

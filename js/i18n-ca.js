@@ -19,7 +19,7 @@
     welcomeSub: "Descobreix l'islam, l'Alcorà i el seu missatge de misericòrdia, en la teva llengua.",
     enterMusic: "Entra amb música ♪",
     enterSilent: "Entra sense so",
-    pageTitle: "The Message — descobrir l'islam i l'Alcorà | رسالة الإسلام",
+    pageTitle: "The Message — descobrir l'islam i l'Alcorà",
     metaDesc: "Descobreix l'islam de manera senzilla: qui és Déu, què és l'Alcorà, qui és el Profeta Muhammad; fullets gratuïts per imprimir, l'Alcorà traduït i emissores de ràdio.",
     backTop: "Inici", readFlyer: "Llegeix", prevPage: "Pàgina 1", nextPage: "Pàgina 2", pageOf: "Pàgina {n} de 2", zoomHint: "Fes clic a la pàgina per ampliar-la",
     musicTitle: "♪ The Message — Maurice Jarre",
