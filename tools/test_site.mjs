@@ -217,8 +217,47 @@ for (const u of [...new Set([...[...plan.matchAll(/<loc>https:\/\/message\.clicv
   const h = lire(f);
   const titre = deco((h.match(/<title>([^<]*)<\/title>/) || [, ""])[1]);
   const desc = deco((h.match(/<meta name="description" content="([^"]*)"/) || [, ""])[1]);
-  ok(titre.length > 0 && titre.length <= 70, `/${u} : titre de ${titre.length} caractères (70 au plus)`);
-  ok(desc.length > 0 && desc.length <= 160, `/${u} : description de ${desc.length} caractères (160 au plus)`);
+  ok(titre.length > 0 && titre.length <= 60, `/${u} : titre de ${titre.length} caractères (60 au plus)`);
+  ok(desc.length > 0 && desc.length <= 155, `/${u} : description de ${desc.length} caractères (155 au plus)`);
+}
+
+// LANGUES.LIENS (10/12/2026, contrôle commun « outils visibilite/liens_langues.py » de projets-ahmed) : Bing prend hreflang comme un simple indice.
+// Chaque page fabriquée (accueil, Paroles, thèmes, flyers) : <meta http-equiv="content-language"> = <html lang> ; un vrai lien <a hreflang> vers
+// chaque autre langue du <head> ; titre <= 60 et description 40-155, sans « … » ; plan du site : xhtml:link = exactement les hreflang du <head>.
+{
+  const fichiers = [];
+  const parcourir = d => { for (const n of fs.readdirSync(path.join(racine, d), { withFileTypes: true })) {
+    if (n.isDirectory() && !n.name.startsWith(".") && !["node_modules", "tools", "flyers", "assets", "css", "js"].includes(n.name)) parcourir(d ? d + "/" + n.name : n.name);
+    else if (n.name === "index.html") fichiers.push(d ? d + "/" + n.name : n.name); } };
+  parcourir("");
+  const defauts = [];
+  const enTete = {};
+  for (const f of fichiers) {
+    const h = lire(f);
+    if (!h.includes("data-racine=")) continue;
+    const lang = (h.match(/<html lang="([^"]+)"/) || [])[1];
+    const cl = (h.match(/<meta http-equiv="content-language" content="([^"]+)"/) || [])[1];
+    if (!cl || cl !== lang) defauts.push(`${f} : content-language ${cl || "absent"} (html lang ${lang})`);
+    const titre = deco((h.match(/<title>([^<]*)<\/title>/) || [, ""])[1]);
+    const desc = deco((h.match(/<meta name="description" content="([^"]*)"/) || [, ""])[1]);
+    if (!titre || titre.length > 60 || /…|\.\.\./.test(titre)) defauts.push(`${f} : titre de ${titre.length} car. (60 au plus, sans « … ») « ${titre} »`);
+    if (desc.length < 40 || desc.length > 155 || /…$|\.\.\.$/.test(desc)) defauts.push(`${f} : description de ${desc.length} car. (40 à 155, sans « … »)`);
+    const r = (h.match(/data-racine="([^"]*)"/) || [, ""])[1];
+    const canon = (h.match(/<link rel="canonical" href="([^"]+)"/) || [])[1];
+    const tous = [...h.matchAll(/<link rel="alternate" hreflang="([^"]+)" href="([^"]+)">/g)];
+    if (canon) enTete[canon] = tous.map(m => m[1] + " " + m[2]).sort().join("|");
+    const corps = h.split("</head>")[1] || "";
+    for (const [, hl, url] of tous) {
+      if (hl === "x-default" || url === canon) continue;
+      const rel = r + url.slice(ADRESSE.length);
+      if (!corps.includes(`<a href="${rel}" hreflang="${hl}"`)) defauts.push(`${f} : pas de lien <a hreflang="${hl}"> vers ${url} dans la page`);
+    }
+  }
+  ok(fichiers.length > 200 && !defauts.length, `LANGUES.LIENS : ${defauts.length} défaut(s) — relancer node tools/pages_seo.mjs :\n   ${defauts.slice(0, 8).join("\n   ")}`);
+  ok(plan.includes('xmlns:xhtml="http://www.w3.org/1999/xhtml"'), "LANGUES.LIENS : sitemap.xml sans xmlns:xhtml");
+  const mauvaisPlan = [...plan.matchAll(/<url><loc>([^<]+)<\/loc>([\s\S]*?)<\/url>/g)].filter(([, loc, x]) =>
+    [...x.matchAll(/<xhtml:link rel="alternate" hreflang="([^"]+)" href="([^"]+)"\/>/g)].map(m => m[1] + " " + m[2]).sort().join("|") !== enTete[loc]).map(m => m[1]);
+  ok(!mauvaisPlan.length, `LANGUES.LIENS : xhtml:link du plan différents des hreflang du <head> : ${mauvaisPlan.slice(0, 5).join(", ")}`);
 }
 
 // --- Page 404 du site + liens Confidentialité / Conditions d'utilisation en bas de CHAQUE page (17/11/2026, règle commune § 58 ; § 55 : test qui bloque) ---

@@ -199,3 +199,13 @@ d'entrée « avec musique ». Corrigé :
   langues -> /en/… avec « Privacy » / « Terms of use » (le site n'a pas ces textes dans ses autres langues). Test qui bloque dans `tools/test_site.mjs`.
 - Vignettes `flyers/*-mini.jpg` : 360 px de large au plus, 80 Ko au plus (`vignette()` de `tools/flyers.py`) ; 94 vignettes recompressées
   (14,7 -> 3,9 Mo), tailles mises à jour dans `tampons.json` ; le test refuse une vignette de plus de 90 Ko.
+
+## LANGUES.LIENS (10/12/2026)
+- Cause : le contrôle commun `outils visibilite/liens_langues.py` (projets-ahmed) trouvait 78 défauts : aucune page n'avait
+  `<meta http-equiv="content-language">`, 17 descriptions dépassaient 155 caractères et le titre de « Paroles du Prophète » (français) 60.
+  Les liens `<a hreflang>` vers les autres langues (menu `langues-pied`) et le plan du site avec `xhtml:link` étaient déjà justes.
+- Réparation dans `tools/pages_seo.mjs` : `content-language` = `<html lang>` sur toutes les pages fabriquées ; `court()` coupe à un mot,
+  titre <= 60 et description <= 155, sans « … » ni guillemet ouvert en fin ; `normaliserTete()` pour l'accueil et Paroles (faits depuis
+  `index.html` et `paroles-du-prophete/index.html`) ; titre français de Paroles raccourci dans `paroles-du-prophete/index.html`.
+- Test qui bloque dans `tools/test_site.mjs` (bloc LANGUES.LIENS, vérifié par sabotage) : content-language, lien `<a hreflang>` vers
+  chaque langue du `<head>`, longueurs titre/description, `xhtml:link` du plan = hreflang du `<head>`. Plan : lastmod passé au 10/12/2026.

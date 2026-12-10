@@ -52,7 +52,23 @@ for (const l of Object.keys(V)) {
 }
 const t = (l, k) => (T[l] && T[l][k] != null ? T[l][k] : T.en[k]);
 // Google coupe au-delà de ~70 caractères (titre) et ~160 (description) : TOUTE page fabriquée ici passe par court() (16/11/2026)
-const court = (s, n) => (s.length <= n ? s : s.slice(0, n - 1).replace(/[\s,;:—-]+\S*$/, "") + "…");
+// LANGUES.LIENS (10/12/2026, contrôle commun liens_langues.py) : titre <= 60, description <= 155, coupés à un mot SANS « … »
+const MAX_TITRE = 60, MAX_DESC = 155;
+const court = (s, n) => {
+  const fin = x => x.replace(/[\s,;:—–|·(“„«‘「…-]+$|\.\.\.$/u, "");          // ni « … » ni guillemet ouvert en fin de texte
+  s = String(s).trim();
+  if (s.length <= n) return fin(s);
+  const bout = s.slice(0, n + 1), i = bout.search(/[\s,;:—–|·-]+\S*$/);      // dernière coupure entre deux mots (aucune en chinois / japonais)
+  return fin(i > n / 2 ? bout.slice(0, i) : s.slice(0, n));
+};
+const deco = s => s.replace(/&#39;/g, "'").replace(/&quot;/g, '"').replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&");
+// pages faites à partir de index.html / paroles-du-prophete/index.html : langue déclarée + titre et description aux bonnes longueurs
+function normaliserTete(h, l) {
+  h = h.replace(/\n  <meta http-equiv="content-language"[^>]*>/, "").replace(/(<meta charset="utf-8">)/, `$1\n  <meta http-equiv="content-language" content="${HL(l)}">`);
+  h = h.replace(/<title>([^<]*)<\/title>/, (m, x) => `<title>${esc(court(deco(x), MAX_TITRE))}</title>`);
+  h = h.replace(/(<meta (?:name="description"|property="og:description") content=")([^"]*)/g, (m, a, x) => a + esc(court(deco(x), MAX_DESC)));
+  return h;
+}
 const loc = (l, o) => (o ? o[l] || o.en || o[Object.keys(o)[0]] : "");
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 const nomLangue = l => T[l].langNames[l] || l;
@@ -104,9 +120,10 @@ function tete({ l, titre, desc, url, alt, r, type = "article", image = "assets/o
 <html lang="${HL(l)}" data-lang="${l}" data-racine="${r}">
 <head>
   <meta charset="utf-8">
+  <meta http-equiv="content-language" content="${HL(l)}">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>${esc(court(titre, 70))}</title>
-  <meta name="description" content="${esc(court(desc, 160))}">
+  <title>${esc(court(titre, MAX_TITRE))}</title>
+  <meta name="description" content="${esc(court(desc, MAX_DESC))}">
   <meta name="robots" content="noai, noimageai">
   <meta name="referrer" content="strict-origin-when-cross-origin">
   ${CSP}
@@ -114,7 +131,7 @@ function tete({ l, titre, desc, url, alt, r, type = "article", image = "assets/o
   <link rel="canonical" href="${ADRESSE}${url}">
 ${alt}
   <meta property="og:title" content="${esc(titre)}">
-  <meta property="og:description" content="${esc(court(desc, 160))}">
+  <meta property="og:description" content="${esc(court(desc, MAX_DESC))}">
   <meta property="og:type" content="${type}">
   <meta property="og:url" content="${ADRESSE}${url}">
   <meta property="og:site_name" content="The Message — الرسالة">
@@ -205,8 +222,8 @@ function accueil(l) {
   let h = lire("index.html");
   h = h.replace(/^<html[^>]*>/m, `<html lang="${HL(l)}" data-lang="${l}" data-racine="${r}">`);
   h = h.replace(/<title>[^<]*<\/title>/, `<title>${esc(t(l, "pageTitle"))}</title>`);
-  h = h.replace(/(<meta name="description" content=")[^"]*/, "$1" + esc(court(t(l, "metaDesc"), 160)));
-  h = h.replace(/(<meta property="og:description" content=")[^"]*/, "$1" + esc(court(t(l, "metaDesc"), 160)));
+  h = h.replace(/(<meta name="description" content=")[^"]*/, "$1" + esc(court(t(l, "metaDesc"), MAX_DESC)));
+  h = h.replace(/(<meta property="og:description" content=")[^"]*/, "$1" + esc(court(t(l, "metaDesc"), MAX_DESC)));
   h = h.replace(/(<link rel="canonical" href=")[^"]*/, "$1" + ADRESSE + urlAccueil(l));
   h = h.replace(/(<meta property="og:url" content=")[^"]*/, "$1" + ADRESSE + urlAccueil(l));
   h = h.replace(/\n  <link rel="alternate" hreflang[^\n]*/g, "");
@@ -222,16 +239,16 @@ function accueil(l) {
   for (const s of ["quran", "media", "links"]) h = h.replace(new RegExp(`(<div id="${s}-grid" class="grid grid-links">)[\\s\\S]*?(</div>\\n\\s*</div>\\n\\s*</section>)`), `$1\n${grilleLiens(l, s)}\n        $2`);
   h = h.replace(/<nav class="langues-pied"[\s\S]*?<\/nav>/, navLangues(URLS_ACCUEIL, l, r));
   h = h.replace(/<p class="small liens-legaux">[\s\S]*?<\/p>/, liensLegaux(l));
-  return h;
+  return normaliserTete(h, l);
 }
 function paroles(l) {
   const r = l === PRINCIPALE ? "../" : "../../";
   let h = lire("paroles-du-prophete/index.html");
   h = h.replace(/^<html[^>]*>/m, `<html lang="${HL(l)}" data-lang="${l}" data-racine="${r}">`);
   if (l !== PRINCIPALE) {
-    h = h.replace(/<title>[^<]*<\/title>/, `<title>${esc([t(l, "pTitle") + " — " + t(l, "siteName"), t(l, "pTitle")].find(x => x.length <= 70) || court(t(l, "pTitle"), 70))}</title>`);
-    h = h.replace(/(<meta name="description" content=")[^"]*/, "$1" + esc(court(t(l, "pLead"), 160)));
-    h = h.replace(/(<meta property="og:description" content=")[^"]*/, "$1" + esc(court(t(l, "pLead"), 160)));
+    h = h.replace(/<title>[^<]*<\/title>/, `<title>${esc([t(l, "pTitle") + " — " + t(l, "siteName"), t(l, "pTitle")].find(x => x.length <= MAX_TITRE) || court(t(l, "pTitle"), MAX_TITRE))}</title>`);
+    h = h.replace(/(<meta name="description" content=")[^"]*/, "$1" + esc(court(t(l, "pLead"), MAX_DESC)));
+    h = h.replace(/(<meta property="og:description" content=")[^"]*/, "$1" + esc(court(t(l, "pLead"), MAX_DESC)));
     h = h.replace(/(<meta property="og:title" content=")[^"]*/, "$1" + esc(t(l, "pTitle")));
     h = h.replace(/((?:href|src)=")\.\.\/((?:css|js|assets)\/)/g, "$1../../$2");
   }
@@ -256,7 +273,7 @@ function paroles(l) {
   h = h.replace(/href="[^"]*"( id="lien-question")/, `href="${r}${urlAccueil(l)}#contact"$1`);
   h = h.replace(/<nav class="langues-pied"[\s\S]*?<\/nav>/, navLangues(URLS_PAROLES, l, r));
   h = h.replace(/<p class="small liens-legaux">[\s\S]*?<\/p>/, liensLegaux(l));
-  return h;
+  return normaliserTete(h, l);
 }
 for (const l of LANGUES) {
   ecrire(urlAccueil(l) + "index.html", accueil(l));
@@ -272,9 +289,9 @@ for (const l of LANGUES) {
     const urls = Object.fromEntries(LANGUES.map(x => [x, urlTheme(x, th.id)]));
     const autres = T[l].themes.filter(x => x.id !== th.id).map(x => `<li><a href="${r}${urlTheme(l, x.id)}">${esc(x.title)}</a></li>`).join("");
     const fl = (flyersDe(l).length ? flyersDe(l) : flyersDe("en")).map(f => carteFlyerLien(l, f, r)).join("\n");
-    const titre = th.title + " — " + t(l, "siteName");
+    const titre = [th.title + " — " + t(l, "siteName"), th.title].find(x => x.length <= MAX_TITRE) || th.title;
     const desc = (th.text + " " + th.quote).slice(0, 300);
-    ecrire(url + "index.html", tete({ l, titre, desc: desc.length > 160 ? desc.slice(0, 157).replace(/\s+\S*$/, "") + "…" : desc, url, alt: alternates(urls), r }) + "\n" + entete(l, r) + `
+    ecrire(url + "index.html", tete({ l, titre, desc, url, alt: alternates(urls), r }) + "\n" + entete(l, r) + `
   <main>
     <section class="hero hero-page">
       <div class="hero-inner">
@@ -334,7 +351,7 @@ for (const f of D.flyers) {
   const autres = flyersDe(l).filter(g => g.id !== f.id).map(g => carteFlyerLien(l, g, r)).join("\n");
   const x = TEXTES[f.id];
   const altLangues = Object.keys(urls).length > 1 ? alternates(urls) : "";
-  ecrire(url + "index.html", tete({ l, titre: [titre + " — " + t(l, "flyersTitle") + " | The Message", titre + " | The Message", titre].find(x => x.length <= 70) || titre, desc, url, alt: altLangues, r, image: f.front }) + "\n" + entete(l, r) + `
+  ecrire(url + "index.html", tete({ l, titre: [titre + " — " + t(l, "flyersTitle") + " | The Message", titre + " | The Message", titre].find(x => x.length <= MAX_TITRE) || titre, desc, url, alt: altLangues, r, image: f.front }) + "\n" + entete(l, r) + `
   <main>
     <section class="hero hero-page">
       <div class="hero-inner">
