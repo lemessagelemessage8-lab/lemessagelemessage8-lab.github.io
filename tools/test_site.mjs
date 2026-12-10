@@ -186,6 +186,12 @@ for (const l of LANGUES) {
     ok((h.match(/<link rel="alternate" hreflang=/g) || []).length === LANGUES.length + 1, f + " : liens hreflang (20 langues + x-default)");
     ok(!/data-i18n="(?!filmSearchLocal|filmFullLocal)\w+"[^>]*><\//.test(h), f + " : texte vide (pas écrit dans le HTML)");
     ok(sansScriptEnLigne(h), f + " : script en ligne (bloqué par la politique de sécurité)");
+    // § 60 (10/12/2026) : page prête <= 5 s au téléphone -> aucun script qui bloque l'affichage, sauf le petit js/charge.js qui ajoute
+    // les autres APRÈS (7 s -> 3 s mesurés) ; chaque fichier de sa liste data-scripts existe
+    const bloquants = [...h.matchAll(/<script\b[^>]*\bsrc="([^"]+)"[^>]*>/g)].filter(m => !/\b(async|defer)\b|type="module"/.test(m[0]) && !/js\/charge\.js\?/.test(m[1]));
+    ok(!bloquants.length, f + " : script qui bloque l'affichage (§ 60, passer par js/charge.js) : " + bloquants.map(m => m[1]).join(", "));
+    const liste = (h.match(/js\/charge\.js\?v=\w+" data-scripts="([^"]+)"/) || [, ""])[1].split(/\s+/).filter(Boolean);
+    ok(liste.length >= 10 && liste.every(x => fs.existsSync(path.join(racine, x))) && liste.at(-1) === (f.includes("paroles") ? "js/page-paroles.js" : "js/app.js"), f + " : liste des scripts de js/charge.js incomplète ou fichier absent");
     ok(h.includes('class="langues-pied"') && h.includes("goatcounter.com/count"), f + " : liens vers les autres langues ou compteur absents");
   }
   ok((lire(dossierL(l) + "index.html").match(/class="card theme-card"/g) || []).length === T[l].themes.length, l + " : thèmes absents du HTML de l'accueil");
