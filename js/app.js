@@ -382,7 +382,8 @@
       });
     }
     envoyer(CFG.formEndpoint)
-      .catch(function () { if (CFG.formBackup) return envoyer(CFG.formBackup); throw 0; })
+      // § 87 (14/12/2026) : envoi de secours au Formspree commun (limite de 50 par mois) compté dans GoatCounter (tableau de bord)
+      .catch(function () { if (CFG.formBackup) return envoyer(CFG.formBackup).then(function () { try { if (window.goatcounter && window.goatcounter.count) window.goatcounter.count({ path: "envoi-avis@le-message", title: "Message envoyé (Formspree, secours)", event: true }); } catch (e) {} }); throw 0; })
       .then(function () { merci(form, status, mail); })
       .catch(function () { status.textContent = t("fErr"); });
   });
