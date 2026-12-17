@@ -302,5 +302,21 @@ ok(fs.existsSync(path.join(racine, "404.html")) && fs.existsSync(path.join(racin
     ok(!/pageTitle:\s*"[^"]*[؀-ۿ]/.test(fs.readFileSync(path.join(racine, "js", f), "utf8")), `§ 73 : pageTitle en écriture arabe dans js/${f}`);
 }
 
+// clicvia-ds (§ 91, lot 5 du 17/12/2026, Ahmed : « continue avec les lots 2 à 5 », police commune Figtree) + MODE SOMBRE (§ 65) :
+// module commun AVANT css/style.css (même ?v=) sur TOUTES les pages fabriquées, <html class="ds">, plus aucun Google Fonts (CSP font-src 'self'),
+// --p = vert du site + version sombre, polices et arrondis du module, pied signé Clicvia
+{ const pages = []; const voir = d => { for (const n of fs.readdirSync(path.join(racine, d), { withFileTypes: true })) {
+    const rel = d ? d + "/" + n.name : n.name;
+    if (n.isDirectory() && !/^(node_modules|\.git|assets|flyers?|js|css|tools)$/.test(n.name)) voir(rel);
+    else if (n.name === "index.html") pages.push(rel); } }; voir("");
+  const mal = pages.filter(f => { const h = lire(f); return !/<html [^>]*class="ds"/.test(h) || /fonts\.(googleapis|gstatic)\.com/.test(h) || !/font-src 'self'/.test(h)
+    || !/<link rel="stylesheet" href="[./]*assets\/clicvia-ds\/clicvia-ds\.css\?v=(\w+)">\n  <link rel="stylesheet" href="[./]*css\/style\.css\?v=\1">/.test(h); });
+  ok(pages.length > 200 && mal.length === 0, `clicvia-ds (§ 91) : module avant style.css, <html class="ds">, police hébergée, aucun Google Fonts (${mal.slice(0, 3).join(", ")})`);
+  const css = lire("css/style.css");
+  ok(/--p: #0f3b2e/.test(css) && /prefers-color-scheme: dark\) \{\s*:root \{ --fond-page: #/.test(css) && !/Cormorant|Amiri|Source Sans/.test(css) && !/border-radius: ?(?![24]px)\d+px/.test(css)
+    && ["clicvia-ds.css", "fonts/figtree-latin.woff2", "fonts/noto-kufi-arabic.woff2"].every(f => fs.existsSync(path.join(racine, "assets/clicvia-ds", f))),
+    "clicvia-ds (§ 91) + sombre (§ 65) : --p du site et sa version sombre, polices et arrondis du module");
+  ok(/class="ds-signature" href="https:\/\/clicvia\.com\/"/.test(html), "clicvia-ds (§ 91) : pied signé Clicvia"); }
+
 console.log(echecs ? `\n${echecs} échec(s)` : "Tous les tests passent.");
 process.exit(echecs ? 1 : 0);

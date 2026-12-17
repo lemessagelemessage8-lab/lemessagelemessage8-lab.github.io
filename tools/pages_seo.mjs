@@ -102,8 +102,8 @@ const groupe = f => f.id.replace(/-(es|ca|de|en|fr)$/, "");                   //
 const CSP = lire("index.html").match(/<meta http-equiv="Content-Security-Policy"[^>]*>/)[0];
 const VERSION = (lire("index.html").match(/css\/style\.css\?v=(\w+)/) || [])[1];
 const ICONE = lire("index.html").match(/<link rel="icon"[^>]*>/)[0];
-const POLICES = '<link rel="preconnect" href="https://fonts.googleapis.com">\n  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>\n  ' +
-  lire("index.html").match(/<link href="https:\/\/fonts\.googleapis\.com[^>]*>/)[0];
+// clicvia-ds (§ 91, 17/12/2026) : police hébergée dans le site (plus de Google Fonts), module commun AVANT css/style.css (même ?v=)
+const POLICES = r => `<link rel="preload" href="${r}assets/clicvia-ds/fonts/figtree-latin.woff2" as="font" type="font/woff2" crossorigin>\n  <link rel="stylesheet" href="${r}assets/clicvia-ds/clicvia-ds.css?v=${VERSION}">`;
 
 function alternates(urls) {          // urls : { langue: adresse relative } ; x-default = la version française (racine)
   return Object.entries(urls).map(([l, u]) => `  <link rel="alternate" hreflang="${HL(l)}" href="${ADRESSE}${u}">`).join("\n") +
@@ -117,7 +117,7 @@ function navLangues(urls, l, r) {    // liens vers la même page dans les autres
 }
 function tete({ l, titre, desc, url, alt, r, type = "article", image = "assets/og-image-v2.jpg" }) {
   return `<!doctype html>
-<html lang="${HL(l)}" data-lang="${l}" data-racine="${r}">
+<html lang="${HL(l)}" data-lang="${l}" data-racine="${r}" class="ds">
 <head>
   <meta charset="utf-8">
   <meta http-equiv="content-language" content="${HL(l)}">
@@ -138,7 +138,7 @@ ${alt}
   <meta property="og:image" content="${ADRESSE}${image}">${image === "assets/og-image-v2.jpg" ? '\n  <meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">' : ""}
   <meta name="twitter:card" content="summary_large_image">
   ${ICONE}
-  ${POLICES}
+  ${POLICES(r)}
   <link rel="stylesheet" href="${r}css/style.css?v=${VERSION}">
 </head>`;
 }
@@ -162,7 +162,7 @@ function pied(l, r, urls) {
     <p class="small">${esc(t(l, "footerNote"))}</p>
     ${navLangues(urls, l, r)}
     ${liensLegaux(l)}
-    <p class="small"><a href="${r}${urlAccueil(l)}">The Message</a> · <a href="${r}${urlParoles(l)}">${esc(t(l, "pTitle"))}</a> · <a href="https://clicvia.com/">clicvia.com</a></p>
+    <p class="small"><a href="${r}${urlAccueil(l)}">The Message</a> · <a href="${r}${urlParoles(l)}">${esc(t(l, "pTitle"))}</a> · <a class="ds-signature" href="https://clicvia.com/" rel="noopener">Clicvia</a></p>
   </footer>
   <script src="${r}js/stats.js?v=${VERSION}"></script>
   <script data-goatcounter="https://prix-eaux-tunisie.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
@@ -220,7 +220,7 @@ const URLS_PAROLES = Object.fromEntries(LANGUES.map(l => [l, urlParoles(l)]));
 function accueil(l) {
   const r = l === PRINCIPALE ? "" : "../";
   let h = lire("index.html");
-  h = h.replace(/^<html[^>]*>/m, `<html lang="${HL(l)}" data-lang="${l}" data-racine="${r}">`);
+  h = h.replace(/^<html[^>]*>/m, `<html lang="${HL(l)}" data-lang="${l}" data-racine="${r}" class="ds">`);
   h = h.replace(/<title>[^<]*<\/title>/, `<title>${esc(t(l, "pageTitle"))}</title>`);
   h = h.replace(/(<meta name="description" content=")[^"]*/, "$1" + esc(court(t(l, "metaDesc"), MAX_DESC)));
   h = h.replace(/(<meta property="og:description" content=")[^"]*/, "$1" + esc(court(t(l, "metaDesc"), MAX_DESC)));
@@ -244,7 +244,7 @@ function accueil(l) {
 function paroles(l) {
   const r = l === PRINCIPALE ? "../" : "../../";
   let h = lire("paroles-du-prophete/index.html");
-  h = h.replace(/^<html[^>]*>/m, `<html lang="${HL(l)}" data-lang="${l}" data-racine="${r}">`);
+  h = h.replace(/^<html[^>]*>/m, `<html lang="${HL(l)}" data-lang="${l}" data-racine="${r}" class="ds">`);
   if (l !== PRINCIPALE) {
     h = h.replace(/<title>[^<]*<\/title>/, `<title>${esc([t(l, "pTitle") + " — " + t(l, "siteName"), t(l, "pTitle")].find(x => x.length <= MAX_TITRE) || court(t(l, "pTitle"), MAX_TITRE))}</title>`);
     h = h.replace(/(<meta name="description" content=")[^"]*/, "$1" + esc(court(t(l, "pLead"), MAX_DESC)));

@@ -209,3 +209,10 @@ d'entrée « avec musique ». Corrigé :
   `index.html` et `paroles-du-prophete/index.html`) ; titre français de Paroles raccourci dans `paroles-du-prophete/index.html`.
 - Test qui bloque dans `tools/test_site.mjs` (bloc LANGUES.LIENS, vérifié par sabotage) : content-language, lien `<a hreflang>` vers
   chaque langue du `<head>`, longueurs titre/description, `xhtml:link` du plan = hreflang du `<head>`. Plan : lastmod passé au 10/12/2026.
+
+## Design system commun clicvia-ds (§ 91, lot 5, 17/12/2026)
+- Accord d'Ahmed (« continue avec les lots 2 à 5 », « Police commune Figtree ») : `assets/clicvia-ds/` (copie par `outils communs/design-system/synchroniser.py
+  --site message` du dépôt projets-ahmed, jamais modifiée ici) chargé AVANT `css/style.css` sur toutes les pages (même `?v=`, mis par `tools/version.py`),
+  `<html class="ds">`, plus de Google Fonts (Source Sans 3 / Cormorant Garamond / Amiri -> Figtree / Noto Kufi Arabic hébergées, CSP `font-src 'self'`),
+  `--p` = vert #0f3b2e, arrondis / ombres = jetons, boutons 44 px, MODE SOMBRE (`--fond-page`, `--titre` inversés ; parties vertes gardées), pied signé Clicvia.
+- Sélecteur de 19 langues gardé (liste déroulante + liens du pied) : la pilule commune `.ds-langues` ne convient pas à 19 langues. Test « clicvia-ds (§ 91) ».
