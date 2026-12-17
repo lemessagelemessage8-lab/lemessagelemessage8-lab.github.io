@@ -313,7 +313,7 @@ ok(fs.existsSync(path.join(racine, "404.html")) && fs.existsSync(path.join(racin
     || !/<link rel="stylesheet" href="[./]*assets\/clicvia-ds\/clicvia-ds\.css\?v=(\w+)">\n  <link rel="stylesheet" href="[./]*css\/style\.css\?v=\1">/.test(h); });
   ok(pages.length > 200 && mal.length === 0, `clicvia-ds (§ 91) : module avant style.css, <html class="ds">, police hébergée, aucun Google Fonts (${mal.slice(0, 3).join(", ")})`);
   const css = lire("css/style.css");
-  ok(/--p: #0f3b2e/.test(css) && /prefers-color-scheme: dark\) \{\s*:root \{ --fond-page: #/.test(css) && !/Cormorant|Amiri|Source Sans/.test(css) && !/border-radius: ?(?![24]px)\d+px/.test(css)
+  ok(/--p: #0f3b2e/.test(css) && /prefers-color-scheme: dark\) \{\s*:root \{ --fond-page: #/.test(css) && !/Cormorant|Source Sans/.test(css) && /font-family: "Amiri"; src: url\("\.\.\/assets\/fonts\/amiri-arabic-400\.woff2"\)/.test(css) && !/fonts\.googleapis/.test(css) && !/border-radius: ?(?![24]px)\d+px/.test(css)
     && ["clicvia-ds.css", "fonts/figtree-latin.woff2", "fonts/noto-kufi-arabic.woff2"].every(f => fs.existsSync(path.join(racine, "assets/clicvia-ds", f))),
     "clicvia-ds (§ 91) + sombre (§ 65) : --p du site et sa version sombre, polices et arrondis du module");
   ok(/class="ds-signature" href="https:\/\/clicvia\.com\/"/.test(html), "clicvia-ds (§ 91) : pied signé Clicvia"); }
