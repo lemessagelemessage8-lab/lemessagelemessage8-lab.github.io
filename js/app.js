@@ -124,7 +124,7 @@
     });
     ["all"].concat(langues).forEach(function (l) {
       var b = el("button", { type: "button" }, esc(l === "all" ? t("all") + " (" + D.flyers.length + ")" : (t("langNames")[l] || l) + " (" + nb[l] + ")"));
-      b.classList.toggle("active", filters.flyers === l);
+      b.classList.toggle("active", filters.flyers === l); b.setAttribute("aria-pressed", filters.flyers === l);   // 18/12/2026 : filtre choisi lisible (lecteurs d'écran, cliquer_tout)
       b.onclick = function () { filters.flyers = l; renderFlyers(); };
       fbar.appendChild(b);
     });
@@ -136,7 +136,7 @@
     });
   }
 
-  function pagesDe(f) { return f.pages && f.pages.length ? f.pages : [f.front, f.back]; }
+  function pagesDe(f) { return (f.pages && f.pages.length ? f.pages : [f.front, f.back]).map(adresse); }   // 18/12/2026 : adresses depuis la racine (pages /de/, /es/… : images 404)
 
   function carteFlyer(f) {
       var c = el("article", { class: "card flyer-card", id: "flyer-" + f.id });
@@ -150,14 +150,14 @@
       c.querySelectorAll(".flyer-thumbs button").forEach(function (b) { b.onclick = function () { openViewer(f, +b.dataset.page); }; });
       var read = el("button", { type: "button", class: "btn btn-gold btn-small" }, "📖 " + esc(t("readFlyer")));
       read.onclick = function () { openViewer(f, 0); };
-      var dl = el("a", { class: "share-btn", href: f.pdf, target: "_blank", download: "" }, "⬇ PDF");
+      var dl = el("a", { class: "share-btn", href: adresse(f.pdf), target: "_blank", download: "" }, "⬇ PDF");
       var page = PG.flyers[f.id] ? adresse(PG.flyers[f.id]) : null;
       if (page) c.querySelector("h3").innerHTML = '<a href="' + page + '">' + esc(loc(f.title)) + "</a>";
       c.appendChild(actions([read, dl, shareButton(loc(f.title), "flyer-" + f.id, null, page)]));
       return c;
   }
 
-  function mini(src) { return src.replace(/\.jpg$/, "-mini.jpg"); }
+  function mini(src) { return adresse(src.replace(/\.jpg$/, "-mini.jpg")); }   // 18/12/2026 : depuis la racine (vignettes 404 sur /de/…)
 
   // ───────── Lecteur de flyer (page 1 → page 2) ─────────
   var viewer = document.getElementById("viewer"), vImg = document.getElementById("viewer-img");
@@ -165,7 +165,7 @@
   function openViewer(f, page) {
     vFlyer = f;
     document.getElementById("viewer-title").textContent = loc(f.title);
-    document.getElementById("viewer-pdf").href = f.pdf;
+    document.getElementById("viewer-pdf").href = adresse(f.pdf);
     viewer.hidden = false;
     document.body.style.overflow = "hidden";
     showPage(page);
@@ -217,7 +217,7 @@
       fbar.innerHTML = "";
       langsHere.forEach(function (l) {
         var b = el("button", { type: "button" }, esc(l === "all" ? t("all") : (t("langNames")[l] || l)));
-        b.classList.toggle("active", filters[section] === l);
+        b.classList.toggle("active", filters[section] === l); b.setAttribute("aria-pressed", filters[section] === l);
         b.onclick = function () { filters[section] = l; renderLinks(section); };
         fbar.appendChild(b);
       });
