@@ -5,6 +5,16 @@ Usage :  python tools/versets.py            (réutilise tools/versets.json)
          python tools/versets.py --telecharger   (retélécharge les versets depuis QuranEnc.com)
 Seules libertés prises : les numéros de notes et de versets sont retirés, et un verset long est coupé avec « … »."""
 import json, pathlib, re, sys, time, urllib.request
+# § 94 (19/12/2026) : adresse avec accents / arabe / espaces encodée avant la lecture (urllib refuse le non-ASCII).
+# Bloc commun : outils communs/envoi-robot/porte94.py ; vérifié par controle_robots.py --local.
+import urllib.request as _ur94  # noqa: E402
+if not getattr(_ur94.Request, "_ascii94", False):
+    from urllib.parse import quote as _q94
+
+    def _req94(self, url, *a, _init=_ur94.Request.__init__, **k):
+        _init(self, url if not isinstance(url, str) or url.isascii() else _q94(url, safe=":/?&=%#+,;~()!*@$[]'"), *a, **k)
+    _ur94.Request.__init__ = _req94
+    _ur94.Request._ascii94 = True
 
 ICI = pathlib.Path(__file__).resolve().parent
 # langue : (clé QuranEnc, nom affiché de la traduction, langue de la page QuranEnc)
