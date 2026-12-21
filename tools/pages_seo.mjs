@@ -103,7 +103,7 @@ const CSP = lire("index.html").match(/<meta http-equiv="Content-Security-Policy"
 const VERSION = (lire("index.html").match(/css\/style\.css\?v=(\w+)/) || [])[1];
 const ICONE = lire("index.html").match(/<link rel="icon"[^>]*>/)[0];
 // clicvia-ds (§ 91, 17/12/2026) : police hébergée dans le site (plus de Google Fonts), module commun AVANT css/style.css (même ?v=)
-const POLICES = r => `<link rel="preload" href="${r}assets/clicvia-ds/fonts/figtree-latin.woff2" as="font" type="font/woff2" crossorigin>\n  <link rel="stylesheet" href="${r}assets/clicvia-ds/clicvia-ds.css?v=${VERSION}">`;
+const POLICES = r => `<link rel="preload" href="${r}assets/clicvia-ds/fonts/figtree-latin.woff2" as="font" type="font/woff2" crossorigin>\n  <script defer src="${r}assets/clicvia-ds/theme.js?v=${VERSION}"></script>\n  <link rel="stylesheet" href="${r}assets/clicvia-ds/clicvia-ds.css?v=${VERSION}">`;
 
 function alternates(urls) {          // urls : { langue: adresse relative } ; x-default = la version française (racine)
   return Object.entries(urls).map(([l, u]) => `  <link rel="alternate" hreflang="${HL(l)}" href="${ADRESSE}${u}">`).join("\n") +
